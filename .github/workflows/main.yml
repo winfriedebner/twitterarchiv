@@ -3,7 +3,8 @@ name: Twitter-Archiv bauen und veröffentlichen
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    # Nur "main" wird veröffentlicht. Der Korrektur-Zweig baut nur zur Probe.
+    branches: [main, korrektur-bauanleitung]
 
 permissions:
   contents: read
@@ -11,27 +12,29 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   # Solange die Seite unter winfriedebner.github.io/twitterarchiv/ läuft: "twitterarchiv"
   # Sobald twitterarchiv.winfried-ebner.de eingerichtet ist: leer lassen ("")
   PATH_PREFIX: "twitterarchiv"
+  # "ja": Retweets (fremde Tweets, Fotos und Videos) weglassen. "nein": alles zeigen.
+  NUR_EIGENE_TWEETS: "nein"
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Bilder und Videos aus früheren Läufen wiederverwenden
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .cache
@@ -41,30 +44,46 @@ jobs:
           restore-keys: medien-
 
       - name: Programme installieren
-        run: npm install
+        run: |
+          npm install --ignore-scripts
+          npm rebuild sqlite3 sharp
+          mkdir -p node_modules/pagefind/bin
+          curl -fsSL -o /tmp/pagefind.tar.gz https://github.com/CloudCannon/pagefind/releases/download/v0.10.7/pagefind_extended-v0.10.7-x86_64-unknown-linux-musl.tar.gz
+          echo "fddf2bbde8a0505478ee0051c792b9eda99f8e9628f37995a966087340a62b46  /tmp/pagefind.tar.gz" | sha256sum -c
+          tar xzf /tmp/pagefind.tar.gz -C node_modules/pagefind/bin
+          chmod 755 node_modules/pagefind/bin/pagefind_extended
 
       - name: tweets.zip entpacken und vorbereiten
         run: |
           unzip -o database/tweets.zip -d database/
-          sed -i 's/^window\.YTD\.tweet\.part0 = /module.exports = /' database/tweets.js
-          head -c 60 database/tweets.js; echo
+          node .github/tweets-vorbereiten.js
 
       - name: Tweets importieren
-        run: npm run import
+        run: npm run import > /tmp/import.log 2>&1 || { tail -50 /tmp/import.log; exit 1; }
 
       - name: Webseite bauen
         run: |
-          if [ -n "$PATH_PREFIX" ]; then
-            npm run build -- --pathprefix="$PATH_PREFIX"
-          else
-            npm run build
-          fi
+          set -o pipefail
+          npm run build -- ${PATH_PREFIX:+--pathprefix="$PATH_PREFIX"} 2>&1 | tee /tmp/build.log | grep -v 'request error' || { tail -50 /tmp/build.log; exit 1; }
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Größe prüfen (GitHub Pages erlaubt höchstens 1 GB)
+        run: |
+          echo "Seiten: $(find _site -name index.html | wc -l)"
+          echo "Bilder: $(find _site/img -type f | wc -l), $(du -sm _site/img | cut -f1) MB"
+          echo "Videos: $(find _site/video -type f | wc -l), $(du -sm _site/video | cut -f1) MB"
+          echo "Nicht mehr ladbare Medien: $(grep -c 'request error' /tmp/build.log || true)"
+          grep 'request error' /tmp/build.log | sed -E 's/https?:[^ ]+//g' | sort | uniq -c | sort -rn | head -5 || true
+          MB=$(du -sm --apparent-size _site | cut -f1)
+          echo "Gesamt: $MB MB"
+          if [ "$MB" -ge 1000 ]; then echo "::error::Die Seite ist mit $MB MB zu groß für GitHub Pages."; exit 1; fi
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: _site
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -72,4 +91,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
