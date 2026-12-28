@@ -66,6 +66,13 @@ jobs:
           set -o pipefail
           npm run build -- ${PATH_PREFIX:+--pathprefix="$PATH_PREFIX"} 2>&1 | tee /tmp/build.log | grep -v 'request error' || { tail -50 /tmp/build.log; exit 1; }
 
+      - name: Heruntergeladene Bilder und Videos in die Webseite legen
+        # Beim ersten Lauf kopiert Eleventy die Ordner, bevor die Downloads fertig sind.
+        run: |
+          mkdir -p _site/img _site/video
+          cp -r img/. _site/img/
+          cp -r video/. _site/video/
+
       - name: Größe prüfen (GitHub Pages erlaubt höchstens 1 GB)
         run: |
           echo "Seiten: $(find _site -name index.html | wc -l)"
