@@ -3,8 +3,7 @@ name: Twitter-Archiv bauen und veröffentlichen
 on:
   workflow_dispatch:
   push:
-    # Nur "main" wird veröffentlicht. Der Korrektur-Zweig baut nur zur Probe.
-    branches: [main, korrektur-bauanleitung]
+    branches: [main]
 
 permissions:
   contents: read
