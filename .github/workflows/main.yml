@@ -98,3 +98,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Fertige Seite prüfen
+        run: |
+          U="${{ steps.deployment.outputs.page_url }}"; U="${U%/}/"; H="${U%"${U#https://*/}"}"; H="${H%/}"
+          sleep 20
+          pruefe() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o /tmp/x -w "%{http_code} %{content_type} %{size_download} Bytes $1\n" "$1"; }
+          pruefe "$U"; pruefe "${U}alle/"; cp /tmp/x /tmp/alle.html; pruefe "${U}alle/60/"; cat /tmp/x >> /tmp/alle.html; pruefe "${U}popular/"
+          echo "Als Retweet markiert auf zwei Seiten: $(grep -o 'tag-retweet">Retweet' /tmp/alle.html | wc -l)"
+          for f in $(grep -oE 'src="[^"]*/(img|video)/[^"]*"' /tmp/alle.html | cut -d'"' -f2 | sort -u | awk -F/ '{t=$(NF-1); if (n[t]++<2) print}'); do pruefe "$H$f"; done
