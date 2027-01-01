@@ -362,3 +362,49 @@ img.tweet-media-og {
 	max-width: 40rem; /* 640px /16 */
 	font-size: 1.25em; /* 20px /16 */
 }
+
+/* Winnys Twitter-Archiv: Kopf der Startseite, Jahre, Seitenwechsel */
+.tweets-nav li + li {
+	margin-left: .75em;
+}
+.jahre {
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25em;
+	padding: .75em 0;
+}
+.jahre a {
+	padding: .4em .7em;
+	border-radius: .4em;
+	background-color: #eef6f0;
+	text-decoration: none;
+	font-weight: 600;
+}
+.jahre a:hover,
+.jahre a[aria-current] {
+	background-color: #1C4A1D;
+	color: #fff;
+}
+.archiv-kopf {
+	padding: 3em 0;
+	margin-bottom: 2em;
+	text-align: center;
+	border-bottom: 2px solid #eee;
+}
+.archiv-kopf h1 {
+	font-size: clamp(2.25em, 8vw, 4em);
+	font-weight: 900;
+	line-height: 1.1;
+	margin: 0;
+}
+.archiv-kopf p {
+	font-size: 1.5em;
+	margin: .5em 0 0;
+}
+.seiten-nav {
+	display: flex;
+	justify-content: space-between;
+	list-style: none;
+	padding: 0;
+}

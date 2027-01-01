@@ -94,6 +94,22 @@ class DataSource {
 		return json;
 	}
 
+	// [{ jahr, tweets }], ältestes Jahr und ältester Tweet zuerst
+	async getTweetsByYear() {
+		if(!this.cache.years) {
+			let years = new Map();
+			for(let tweet of Array.from(await this.getAllTweets()).sort((a, b) => a.date - b.date)) {
+				let jahr = tweet.date.getFullYear();
+				if(!years.has(jahr)) {
+					years.set(jahr, []);
+				}
+				years.get(jahr).push(tweet);
+			}
+			this.cache.years = Array.from(years, ([jahr, tweets]) => ({ jahr, tweets }));
+		}
+		return this.cache.years;
+	}
+
 	async getAllTweets() {
 		if(this.cache.all) {
 			return this.cache.all;

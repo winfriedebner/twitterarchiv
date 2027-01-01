@@ -1,5 +1,6 @@
 let data = {
 	username: "winfried_ebner", // No leading @ here
+	title: "Winnys Twitter-Archiv",
 	homeLabel: "winfried-ebner.de",
 	homeUrl: "https://winfried-ebner.de/",
 };

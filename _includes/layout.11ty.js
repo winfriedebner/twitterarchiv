@@ -30,6 +30,14 @@ module.exports = async function(data) {
 		</ul>`;
 	}
 
+	let isHome = data.page.url === "/";
+	let years = await dataSource.getTweetsByYear();
+	let currentYear = data.seite?.jahr ?? (data.page.fileSlug === "tweet-pages" ? data.tweet.date.getFullYear() : null);
+	let yearsHtml = `<nav class="jahre" aria-label="Jahre">
+			<a href="/${years[0].tweets[0].id_str}/">Erster Tweet</a>
+			${years.map(({ jahr }) => `<a href="/jahr/${jahr}/"${jahr === currentYear ? ` aria-current="true"` : ""}>${jahr}</a>`).join("\n\t\t\t")}
+		</nav>`;
+
 	let meta_description = `A read-only indieweb self-hosted archive of${ data.pagination && data.pagination.hrefs && data.pagination.hrefs.length ? ` all ${data.pagination.hrefs.length} of` : ""} ${data.metadata.username}’s tweets.`;
 	if (data.page.fileSlug === "tweet-pages" && data.tweet && data.tweet.full_text) {
 		// note that data.tweet.full_text is already HTML-escaped
@@ -41,7 +49,7 @@ module.exports = async function(data) {
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>${data.metadata.username}’s Twitter Archive${titleTweetNumberStr}</title>
+		<title>${data.metadata.title}${titleTweetNumberStr}</title>
 		<meta name="description" content="${meta_description}" />
 
 		<link rel="profile" href="https://microformats.org/profile/hatom">
@@ -56,12 +64,13 @@ module.exports = async function(data) {
 	</head>
 	<body>
 		<header>
-			<h1 class="tweets-title"><a href="/"><img src="${metadata.avatar}" width="52" height="52" alt="${data.metadata.username}’s avatar" class="tweet-avatar">${data.metadata.username}’s Twitter Archive</a>${titleTweetNumberStr}</h1>
+			${!isHome ? `<h1 class="tweets-title"><a href="/"><img src="${metadata.avatar}" width="52" height="52" alt="" class="tweet-avatar">${data.metadata.title}</a>${titleTweetNumberStr}</h1>` : ""}
 			${!data.hideHeaderTweetsLink ? `<ul class="tweets-nav">
 				<li><a rel="home" href="${data.metadata.homeUrl}">← ${data.metadata.homeLabel}</a></li>
 				<li><a href="/alle/">Alle Tweets mit Retweets</a></li>
 			</ul>`: ""}
 			${navHtml}
+			${yearsHtml}
 		</header>
 		<main>
 			${data.content}

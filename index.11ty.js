@@ -259,9 +259,10 @@ class Index extends Twitter {
 		let linksCount12Months = links12Months.length;
 		let httpsLinksCount12Months = links12Months.filter(entry => entry.origin.startsWith("https:")).length;
 		return `
-		<h2 class="tweets-primary-count">
-			<span class="tweets-primary-count-num">${this.renderNumber(tweetCount)}</span> tweet${tweetCount !== 1 ? "s" : ""}
-		</h2>
+		<div class="archiv-kopf">
+			<h1>${data.metadata.title}</h1>
+			<p>${tweetCount.toLocaleString("de-DE")} Tweets</p>
+		</div>
 
 		<is-land on:visible on:save-data="false">
 			<template data-island>
